@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luyện Chuột - Game Luyện Chuột Cho Bé</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Cute Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
+    <!-- FontAwesome for cute icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        /* Custom scrollbar for ocean scrolling */
+        .scroller-box::-webkit-scrollbar {
+            width: 14px;
+        }
+        .scroller-box::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.1);
+            border-radius: 12px;
+        }
+        .scroller-box::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 12px;
+            border: 3px solid #f1f5f9;
+        }
+        
+        /* Wobble and bounce animations */
+        @keyframes gentle-wobble {
+            0%, 100% { transform: rotate(-3deg) translateY(0); }
+            50% { transform: rotate(3deg) translateY(-6px); }
+        }
+        .animate-wobble {
+            animation: gentle-wobble 2.5s ease-in-out infinite;
+        }
+        
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-12px) translateX(8px); }
+        }
+        .animate-float {
+            animation: float-slow 3.5s ease-in-out infinite;
+        }
+
+        /* Sparkle cursor effect container */
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            background: radial-gradient(circle, #fff 20%, #ffeb3b 60%, transparent 100%);
+            border-radius: 50%;
+            mix-blend-mode: screen;
+            animation: sparkle-fall 0.8s ease-out forwards;
+            z-index: 999;
+        }
+        @keyframes sparkle-fall {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--mx), var(--my)) scale(0); opacity: 0; }
+        }
+
+        /* Shaking effect for giant eggs */
+        @keyframes egg-shake {
+            0%, 100% { transform: rotate(0deg); }
+            15%, 45%, 75% { transform: rotate(-6deg); }
+            30%, 60%, 90% { transform: rotate(6deg); }
+        }
+        .animate-egg-shake {
+            animation: egg-shake 2s infinite;
+        }
+
+        /* Hardware accelerated smooth movement for cloud sailing */
+        @keyframes sail-cloud {
+            0% { transform: translateX(-200px); }
+            100% { transform: translateX(calc(100vw - 100px)); }
+        }
+        .cloud-sailing {
+            animation: sail-cloud var(--sailing-duration) linear forwards;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-tr from-sky-100 via-pink-100 to-amber-100 min-h-screen flex flex-col justify-center items-center p-1 md:p-2 overflow-hidden">
+
+<script>
+    class SoundEffects {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+        }
+        init() {
+            if (!this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        }
+        playTone(freq, type, duration, delay = 0) {
+            if (this.muted) return;
+            this.init();
+            setTimeout(() => {
+                try {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e) {}
+            }, delay);
+        }
+        playHover() {
+            this.playTone(523.25, 'sine', 0.1); 
+        }
+        playPop() {
+            this.playTone(880, 'sine', 0.12); 
+        }
+        playDouble() {
+            this.playTone(587.33, 'triangle', 0.1); 
+            this.playTone(880, 'triangle', 0.1, 70);  
+        }
+        playRightClick() {
+            this.playTone(698.46, 'sawtooth', 0.12); 
+        }
+        playDrag() {
+            this.playTone(392.00, 'sine', 0.04); 
+        }
+        playDrop() {
+            this.playTone(523.25, 'triangle', 0.1); 
+            this.playTone(659.25, 'triangle', 0.1, 80); 
+            this.playTone(783.99, 'triangle', 0.15, 160); 
+        }
+        playSuccess() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((note, i) => {
+                this.playTone(note, 'sine', 0.25, i * 100);
+            });
+        }
+        playLevelComplete() {
+            const notes = [587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+            notes.forEach((note, i) => {
+                this.playTone(note, 'sine', 0.18, i * 80);
+            });
+        }
+        playError() {
+            this.playTone(220, 'sawtooth', 0.25); 
+        }
+    }
+    const sounds = new SoundEffects();
+</script>
+
+<div class="w-[99vw] max-w-[1550px] h-[96vh] bg-white/95 rounded-[2rem] border-2 border-indigo-300/80 shadow-2xl overflow-hidden relative flex flex-col">
+    
+    <!-- Top Header & Level Navigation (Thanh mỏng tinh gọn) -->
+    <header class="bg-indigo-50/90 backdrop-blur-md border-b-2 border-indigo-200/50 px-6 py-2.5 flex justify-between items-center z-40 gap-4">
+        <!-- Brand & Mascot -->
+        <div class="flex items-center gap-3">
+            <span class="text-4xl animate-wobble">🐱</span>
+            <h1 class="text-2xl font-black text-indigo-700 tracking-wide hidden md:block">
+                Luyện Chuột
+            </h1>
+        </div>
+
+        <!-- Horizontal Level Steps -->
+        <div class="flex items-center gap-2.5 bg-slate-200/60 p-1.5 rounded-2xl border border-slate-300/80 overflow-x-auto">
+            <button onclick="switchLevel(1)" id="step-1" class="step-btn w-10 h-10 rounded-2xl border-2 font-black transition-all text-sm flex items-center justify-center">1</button>
+            <button onclick="switchLevel(2)" id="step-2" class="step-btn w-10 h-10 rounded-2xl border-2 font-black transition-all text-sm flex items-center justify-center">2</button>
+            <button onclick="switchLevel(3)" id="step-3" class="step-btn w-10 h-10 rounded-2xl border-2 font-black transition-all text-sm flex items-center justify-center">3</button>
+            <button onclick="switchLevel(4)" id="step-4" class="step-btn w-10 h-10 rounded-2xl border-2 font-black transition-all text-sm flex items-center justify-center">4</button>
+            <button onclick="switchLevel(5)" id="step-5" class="step-btn w-10 h-10 rounded-2xl border-2 font-black transition-all text-sm flex items-center justify-center">5</button>
+            <button onclick="switchLevel(6)" id="step-6" class="step-btn w-10 h-10 rounded-2xl border-2 font-black transition-all text-sm flex items-center justify-center">6</button>
+        </div>
+
+        <!-- Dashboard Widgets -->
+        <div class="flex items-center gap-3">
+            <!-- Stars count -->
+            <div class="bg-amber-100 border-2 border-amber-400 text-amber-700 font-black px-4 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm text-sm">
+                <i class="fa-solid fa-star text-amber-500"></i>
+                <span>⭐ <span id="star-count">0</span>/6</span>
+            </div>
+
+            <!-- Sound toggle -->
+            <button id="btn-mute" onclick="toggleMuteBtn()" class="bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-700 p-2.5 rounded-2xl shadow-sm transition-all transform active:scale-95 flex items-center justify-center">
+                <i id="mute-icon" class="fa-solid fa-volume-high text-sm"></i>
+            </button>
+
+            <!-- Reset All -->
+            <button onclick="resetWholeGame()" class="bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 px-4 py-2 rounded-2xl font-bold shadow-sm transition-all transform active:scale-95 text-xs">
+                <i class="fa-solid fa-rotate-right"></i> <span class="hidden md:inline ml-1">Chơi lại từ đầu</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Flow -->
+    <div class="flex-grow flex flex-col p-4 justify-between relative overflow-hidden">
+        
+        <!-- Instruction Hub & Score Bar (Simplified text) -->
+        <div class="bg-indigo-50 border-l-8 border-indigo-500 p-3.5 rounded-r-2xl shadow-sm mb-4 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 overflow-hidden w-full md:w-auto">
+                <span class="text-3xl flex-shrink-0 animate-wobble">💡</span>
+                <span class="font-extrabold text-indigo-950 text-sm md:text-lg" id="level-instruction">
+                    Cùng luyện tập kỹ năng sử dụng chuột thật vui nhé!
+                </span>
+            </div>
+            
+            <!-- Progress Counter and Progress Bar -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                <div class="w-40 md:w-64 bg-slate-200 h-4.5 rounded-full overflow-hidden border border-slate-300">
+                    <div id="progress-bar-fill" class="bg-gradient-to-r from-pink-500 to-indigo-500 h-full w-0 transition-all duration-300"></div>
+                </div>
+                <div class="flex-shrink-0 bg-white border-2 border-indigo-200 text-indigo-800 px-4 py-1 rounded-xl font-black text-sm shadow-sm">
+                    Mục tiêu: <span id="level-progress-counter" class="text-pink-500">0/50</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level Stage Area (Large playground with thinner border) -->
+        <div id="game-playground" class="flex-grow bg-slate-100 rounded-[1.5rem] border-2 border-dashed border-slate-300 relative overflow-hidden flex items-center justify-center shadow-inner">
+            <!-- Game levels dynamic contents generated here -->
+        </div>
+    </div>
+
+    <!-- Screen Welcome (Simplified) -->
+    <div id="screen-welcome" class="absolute inset-0 bg-gradient-to-br from-indigo-50 via-sky-100 to-emerald-50 z-50 flex flex-col justify-center items-center p-6 text-center transition-all duration-500">
+        <div class="w-28 h-28 bg-white rounded-full border-4 border-indigo-400 flex items-center justify-center shadow-lg animate-wobble mb-6">
+            <svg viewBox="0 0 100 100" class="w-24 h-24">
+                <circle cx="50" cy="55" r="30" fill="#a78bfa" />
+                <polygon points="25,35 40,5 45,35" fill="#8b5cf6" />
+                <polygon points="75,35 60,5 55,35" fill="#8b5cf6" />
+                <polygon points="28,32 38,12 41,32" fill="#f472b6" />
+                <polygon points="72,32 62,12 59,32" fill="#f472b6" />
+                <circle cx="40" cy="48" r="5" fill="#1e1b4b" />
+                <circle cx="40" cy="46" r="2" fill="white" />
+                <circle cx="60" cy="48" r="5" fill="#1e1b4b" />
+                <circle cx="60" cy="46" r="2" fill="white" />
+                <circle cx="33" cy="55" r="4" fill="#f472b6" opacity="0.6" />
+                <circle cx="67" cy="55" r="4" fill="#f472b6" opacity="0.6" />
+                <polygon points="48,52 52,52 50,55" fill="#db2777" />
+                <path d="M46,57 Q50,60 54,57" stroke="#1e1b4b" stroke-width="2" fill="none" />
+            </svg>
+        </div>
+
+        <h2 class="text-4xl md:text-5xl font-black text-indigo-700 tracking-tight mb-3">
+            Luyện Chuột
+        </h2>
+        <p class="text-slate-600 text-lg md:text-xl font-extrabold mb-8 max-w-xl">
+            Cùng chú Mèo Đom Đóm luyện tập kỹ năng sử dụng chuột máy tính!
+        </p>
+
+        <button onclick="startGame()" class="bg-gradient-to-r from-pink-500 via-amber-400 to-emerald-400 text-white font-extrabold text-xl md:text-2xl px-16 py-5 rounded-full shadow-lg border-b-8 border-emerald-600 hover:brightness-110 active:border-b-2 active:translate-y-1 transition-all">
+            BẮT ĐẦU CHƠI! 🚀
+        </button>
+    </div>
+
+    <!-- Screen Level Success Modal -->
+    <div id="level-success-modal" class="absolute inset-0 bg-indigo-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-all duration-300 hidden opacity-0 scale-95">
+        <div class="bg-white rounded-[2rem] border-4 border-yellow-400 p-8 text-center max-w-md w-full shadow-2xl relative transform transition-all duration-300">
+            <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-white w-24 h-24 rounded-full flex items-center justify-center shadow-lg border-4 border-white">
+                <i class="fa-solid fa-trophy text-4xl text-amber-100 animate-bounce"></i>
+            </div>
+            
+            <h3 class="text-3xl font-black text-slate-800 mt-12 mb-2">BÉ QUÁ ĐỈNH! 🎉</h3>
+            <p id="success-modal-message" class="text-slate-600 font-black text-base mb-6">Bạn đã chiến thắng thử thách!</p>
+            
+            <div class="flex justify-center gap-3 mb-6">
+                <i class="fa-solid fa-star text-yellow-400 text-5xl drop-shadow-md animate-wobble"></i>
+                <i class="fa-solid fa-star text-yellow-400 text-5xl drop-shadow-md animate-wobble" style="animation-delay: 0.15s"></i>
+                <i class="fa-solid fa-star text-yellow-400 text-5xl drop-shadow-md animate-wobble" style="animation-delay: 0.3s"></i>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="btn-next-level" onclick="nextLevel()" class="bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-extrabold text-lg px-8 py-3 rounded-2xl shadow-md border-b-4 border-emerald-600 hover:brightness-105 active:translate-y-0.5 transition-all">
+                    THỬ THÁCH TIẾP THEO <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+                <button onclick="closeSuccessModal()" class="text-slate-400 hover:text-slate-600 font-bold text-sm underline mt-2">
+                    Chơi lại màn này
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen Victory Certificate -->
+    <div id="screen-victory" class="absolute inset-0 bg-gradient-to-tr from-indigo-900 via-purple-950 to-pink-900 z-50 flex flex-col justify-center items-center p-6 text-center text-white transition-all duration-500 hidden opacity-0">
+        <canvas id="victory-confetti" class="absolute inset-0 pointer-events-none w-full h-full z-10"></canvas>
+
+        <div class="z-20 flex flex-col items-center gap-3 max-w-lg">
+            <span class="text-7xl animate-bounce">🏆🌟👑</span>
+            <h2 class="text-3xl md:text-5xl font-black text-yellow-300 drop-shadow-lg tracking-wider">
+                KIỆN TƯỚNG SỬ DỤNG CHUỘT!
+            </h2>
+            <p class="text-base md:text-lg font-bold text-pink-200 mb-8 leading-relaxed">
+                Xuất sắc! Bé đã thành thạo cả 6 kỹ năng chuột máy tính cơ bản!
+            </p>
+
+            <!-- Achievement Badge -->
+            <div class="bg-gradient-to-br from-amber-400 to-yellow-500 rounded-3xl p-6 shadow-2xl border-4 border-white mb-8">
+                <span class="text-5xl">🏅</span>
+                <h4 class="text-indigo-950 font-black text-2xl mt-2">DŨNG SĨ PHẢN XẠ NHANH</h4>
+                <p class="text-slate-900 font-extrabold text-sm mt-1">Đạt trọn vẹn 6/6 sao Danh Dự từ Mèo Đom Đóm</p>
+            </div>
+
+            <button onclick="restartWholeGame()" class="bg-gradient-to-r from-yellow-400 to-orange-500 text-slate-900 font-black text-xl px-12 py-4 rounded-full shadow-lg border-b-8 border-amber-700 hover:brightness-110 active:border-b-2 active:translate-y-1 transition-all">
+                CHƠI LẠI TỪ ĐẦU <i class="fa-solid fa-arrow-rotate-left ml-1"></i>
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Global State
+    let currentLevel = 1;
+    let starsEarned = 0;
+    let completedLevels = new Set();
+    let levelProgress = 0;
+    let activeInterval = null;
+    let levelTarget = 50; 
+    
+    // Sparkle mouse trailer
+    document.addEventListener('mousemove', (e) => {
+        if (Math.random() > 0.3) return; 
+        createSparkle(e.clientX, e.clientY);
+    });
+
+    function createSparkle(x, y) {
+        const playground = document.getElementById('game-playground');
+        if (!playground) return;
+        const rect = playground.getBoundingClientRect();
+        
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+
+        const sparkle = document.createElement('div');
+        sparkle.classList.add('sparkle');
+        
+        const rx = x - rect.left;
+        const ry = y - rect.top;
+        
+        sparkle.style.left = `${rx}px`;
+        sparkle.style.top = `${ry}px`;
+        
+        const size = Math.random() * 10 + 6;
+        sparkle.style.width = `${size}px`;
+        sparkle.style.height = `${size}px`;
+        
+        const mx = (Math.random() - 0.5) * 80;
+        const my = (Math.random() - 0.5) * 80;
+        sparkle.style.setProperty('--mx', `${mx}px`);
+        sparkle.style.setProperty('--my', `${my}px`);
+        
+        playground.appendChild(sparkle);
+        setTimeout(() => sparkle.remove(), 800);
+    }
+
+    function toggleMuteBtn() {
+        const isMuted = sounds.toggleMute();
+        const icon = document.getElementById('mute-icon');
+        const btn = document.getElementById('btn-mute');
+        if (isMuted) {
+            icon.className = "fa-solid fa-volume-xmark text-sm";
+            btn.className = "bg-rose-100 hover:bg-rose-200 border-2 border-rose-400 text-rose-700 p-2.5 rounded-2xl shadow-sm transition-all transform active:scale-95 flex items-center justify-center";
+        } else {
+            icon.className = "fa-solid fa-volume-high text-sm";
+            btn.className = "bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-700 p-2.5 rounded-2xl shadow-sm transition-all transform active:scale-95 flex items-center justify-center";
+            sounds.playPop();
+        }
+    }
+
+    function startGame() {
+        sounds.playSuccess();
+        const screen = document.getElementById('screen-welcome');
+        screen.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+        setTimeout(() => screen.style.display = 'none', 500);
+        switchLevel(1);
+    }
+
+    function updateInstruction(text) {
+        document.getElementById('level-instruction').innerHTML = text;
+    }
+
+    function switchLevel(lvlNum) {
+        clearInterval(activeInterval);
+        currentLevel = lvlNum;
+        levelProgress = 0;
+        
+        // Setup levels goal targets
+        if (lvlNum === 1) levelTarget = 30;      // Hover 30 fireflies
+        else if (lvlNum === 2) levelTarget = 20; // Pop 20 balloons
+        else if (lvlNum === 3) levelTarget = 15; // Hatch 15 giant eggs
+        else if (lvlNum === 4) levelTarget = 15; // Clear 15 smooth clouds
+        else if (lvlNum === 5) levelTarget = 12; // Sort 12 cute pets to matching colored houses
+        else if (lvlNum === 6) levelTarget = 20;  // Collect 20 magic fruits
+
+        // Highlight step indicators
+        document.querySelectorAll('.step-btn').forEach((btn, index) => {
+            const num = index + 1;
+            btn.className = "step-btn w-10 h-10 rounded-2xl border-2 font-black text-sm flex items-center justify-center transition-all";
+            
+            if (num === lvlNum) {
+                btn.classList.add('border-indigo-500', 'bg-indigo-500', 'text-white', 'shadow-md', 'scale-110');
+                btn.innerHTML = num;
+            } else if (completedLevels.has(num)) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-500', 'text-white');
+                btn.innerHTML = '<i class="fa-solid fa-check text-[11px]"></i>';
+            } else {
+                btn.classList.add('border-slate-300', 'bg-white', 'text-slate-600', 'hover:bg-slate-50');
+                btn.innerHTML = num;
+            }
+        });
+
+        const playArea = document.getElementById('game-playground');
+        playArea.innerHTML = ""; 
+        playArea.oncontextmenu = null;
+
+        // Route setups
+        if (lvlNum === 1) setupLevel1();
+        else if (lvlNum === 2) setupLevel2();
+        else if (lvlNum === 3) setupLevel3();
+        else if (lvlNum === 4) setupLevel4();
+        else if (lvlNum === 5) setupLevel5();
+        else if (lvlNum === 6) setupLevel6();
+
+        updateProgressUI();
+        sounds.playPop();
+    }
+
+    function updateProgressUI() {
+        document.getElementById('level-progress-counter').innerText = `${levelProgress}/${levelTarget}`;
+        const percent = Math.min((levelProgress / levelTarget) * 100, 100);
+        document.getElementById('progress-bar-fill').style.width = `${percent}%`;
+    }
+
+    function completeLevel() {
+        clearInterval(activeInterval);
+        sounds.playLevelComplete();
+        completedLevels.add(currentLevel);
+        
+        if (completedLevels.size > starsEarned) {
+            starsEarned = completedLevels.size;
+            document.getElementById('star-count').innerText = starsEarned;
+        }
+
+        let message = "Bé đã vượt qua màn chơi!";
+        if (currentLevel === 1) message = "Bé thắp sáng đom đóm nhanh như chớp mắt!";
+        if (currentLevel === 2) message = "Bầy cá vàng đã được tự do hoàn toàn!";
+        if (currentLevel === 3) message = "Khủng long con dễ thương đã nở hết rồi!";
+        if (currentLevel === 4) message = "Ông mặt trời tỏa nắng rực rỡ cảm ơn bé!";
+        if (currentLevel === 5) message = "Các bạn nhỏ đã về đúng ngôi nhà ấm áp của mình!";
+        if (currentLevel === 6) message = "Bé đã thu hoạch được toàn bộ quả thần kỳ rồi!";
+
+        document.getElementById('success-modal-message').innerText = message;
+
+        if (completedLevels.size === 6) {
+            document.getElementById('btn-next-level').innerHTML = 'NHẬN HUY HIỆU CHIẾN THẮNG! 🏆';
+            document.getElementById('btn-next-level').setAttribute('onclick', 'showVictoryScreen()');
+        } else {
+            document.getElementById('btn-next-level').innerHTML = 'THỬ THÁCH TIẾP THEO <i class="fa-solid fa-arrow-right ml-1"></i>';
+            document.getElementById('btn-next-level').setAttribute('onclick', 'nextLevel()');
+        }
+
+        const modal = document.getElementById('level-success-modal');
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.classList.remove('opacity-0', 'scale-95'), 10);
+    }
+
+    function closeSuccessModal() {
+        const modal = document.getElementById('level-success-modal');
+        modal.classList.add('opacity-0', 'scale-95');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+        switchLevel(currentLevel); 
+    }
+
+    function nextLevel() {
+        const modal = document.getElementById('level-success-modal');
+        modal.classList.add('opacity-0', 'scale-95');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+        if (currentLevel < 6) switchLevel(currentLevel + 1);
+    }
+
+    function setupLevel1() {
+        updateInstruction("Rê chuột chạm vào các bạn đom đóm để thắp sáng góc tối nhé! ✨");
+
+        const playArea = document.getElementById('game-playground');
+        playArea.className = "flex-grow bg-slate-950 rounded-[1.5rem] border-2 border-dashed border-indigo-400 relative overflow-hidden w-full h-full";
+
+        // Keep 15 fireflies active on screen at once
+        for (let i = 0; i < 15; i++) {
+            createFirefly();
+        }
+    }
+
+    function createFirefly() {
+        const playArea = document.getElementById('game-playground');
+        if (!playArea) return;
+        const firefly = document.createElement('div');
+        
+        const x = Math.random() * 85 + 7;
+        const y = Math.random() * 80 + 10;
+        
+        firefly.className = "absolute transition-all duration-300 transform scale-100 hover:scale-125 cursor-crosshair flex items-center justify-center";
+        firefly.style.left = `${x}%`;
+        firefly.style.top = `${y}%`;
+
+        firefly.innerHTML = `
+            <div class="bug-light w-10 h-10 bg-slate-800 border border-slate-600 rounded-full flex items-center justify-center shadow-lg">
+                <span class="text-lg">🐝</span>
+            </div>
+        `;
+
+        firefly.addEventListener('mouseenter', function triggerHover() {
+            const light = firefly.querySelector('.bug-light');
+            if (!light.classList.contains('bg-yellow-300')) {
+                sounds.playHover();
+                light.className = "bug-light w-12 h-12 bg-yellow-300 border-4 border-amber-400 rounded-full flex items-center justify-center shadow-[0_0_20px_#facc15] animate-bounce";
+                
+                // Add sparkle effects
+                for (let k = 0; k < 3; k++) {
+                    createSparkle(firefly.getBoundingClientRect().left + 20, firefly.getBoundingClientRect().top + 20);
+                }
+
+                levelProgress++;
+                updateProgressUI();
+
+                if (levelProgress >= levelTarget) {
+                    setTimeout(() => completeLevel(), 500);
+                } else {
+                    // Respawn a new active firefly to maintain density after 350ms
+                    setTimeout(() => {
+                        firefly.remove();
+                        createFirefly();
+                    }, 350);
+                }
+            }
+        });
+
+        playArea.appendChild(firefly);
+    }
+
+    function setupLevel2() {
+        updateInstruction("Bấm chuột trái làm bể bong bóng để thu thập các bạn cá dễ thương nhé! 🎈");
+
+        const playArea = document.getElementById('game-playground');
+        playArea.className = "flex-grow bg-gradient-to-b from-sky-300 to-sky-500 rounded-[1.5rem] border-2 border-dashed border-sky-600 relative overflow-hidden w-full h-full";
+
+        // Spawn balloons continuously with a gentle speed
+        activeInterval = setInterval(() => {
+            if (levelProgress < levelTarget) {
+                createBalloon();
+            }
+        }, 750);
+    }
+
+    function createBalloon() {
+        const playArea = document.getElementById('game-playground');
+        if (!playArea) return;
+        const balloon = document.createElement('div');
+        const x = Math.random() * 85 + 5;
+        
+        const colors = ['bg-pink-400', 'bg-amber-400', 'bg-emerald-400', 'bg-rose-400', 'bg-violet-400', 'bg-cyan-400'];
+        const chosenColor = colors[Math.floor(Math.random() * colors.length)];
+        
+        balloon.className = `absolute ${chosenColor} cursor-pointer flex flex-col items-center justify-between border-2 border-white/70 shadow-lg`;
+        balloon.style.width = "68px";
+        balloon.style.height = "86px";
+        balloon.style.borderRadius = "50% 50% 50% 50% / 60% 60% 40% 40%";
+        balloon.style.left = `${x}%`;
+        balloon.style.bottom = `-100px`;
+        
+        const string = document.createElement('div');
+        string.className = "w-0.5 h-6 bg-white/50 absolute -bottom-6";
+        balloon.appendChild(string);
+        
+        let bottomPos = -100;
+        // GENTLE SPEED: Slower movement for primary schoolers
+        const speed = Math.random() * 0.7 + 0.8; 
+        
+        const moveInterval = setInterval(() => {
+            bottomPos += speed;
+            balloon.style.bottom = `${bottomPos}px`;
+            
+            if (bottomPos > playArea.clientHeight + 60) {
+                clearInterval(moveInterval);
+                balloon.remove();
+            }
+        }, 20);
+
+        balloon.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; 
+            clearInterval(moveInterval);
+            sounds.playPop();
+            
+            balloon.className = "absolute flex items-center justify-center transform scale-150 transition-all duration-200 pointer-events-none";
+            balloon.style.width = "80px";
+            balloon.style.height = "80px";
+            balloon.style.borderRadius = "50%";
+            balloon.style.background = "transparent";
+            balloon.style.border = "none";
+            balloon.style.boxShadow = "none";
+            balloon.innerHTML = `<span class="text-3xl animate-bounce">🐠</span>`;
+            
+            levelProgress++;
+            updateProgressUI();
+
+            for (let k = 0; k < 6; k++) {
+                createSparkle(e.clientX, e.clientY);
+            }
+
+            setTimeout(() => balloon.remove(), 400);
+
+            if (levelProgress >= levelTarget) {
+                clearInterval(activeInterval);
+                setTimeout(() => completeLevel(), 500);
+            }
+        });
+
+        playArea.appendChild(balloon);
+    }
+
+    function setupLevel3() {
+        updateInstruction("Ấn nhanh 2 lần liên tiếp (Click đúp) để ấp nở những quả trứng khổng lồ nhé! 🥚");
+
+        const playArea = document.getElementById('game-playground');
+        playArea.className = "flex-grow bg-gradient-to-b from-amber-50 to-amber-100 rounded-[1.5rem] border-2 border-dashed border-amber-400 relative overflow-hidden w-full h-full p-4";
+
+        // Spawn large eggs that shake
+        activeInterval = setInterval(() => {
+            if (levelProgress < levelTarget) {
+                // Limit maximum 4 active giant eggs on screen at once to avoid clutter
+                if (playArea.querySelectorAll('.egg-item').length < 4) {
+                    createGiantEgg();
+                }
+            }
+        }, 1100);
+    }
+
+    function createGiantEgg() {
+        const playArea = document.getElementById('game-playground');
+        if (!playArea) return;
+        
+        const eggContainer = document.createElement('div');
+        eggContainer.className = "egg-item absolute flex flex-col items-center justify-center select-none cursor-pointer";
+        const x = Math.random() * 70 + 15;
+        const y = Math.random() * 55 + 15;
+        eggContainer.style.left = `${x}%`;
+        eggContainer.style.top = `${y}%`;
+
+        const dinosaurTypes = ['🦕', '🦖', '🐉', '🐣', '🕊️', '🦅', '🐧'];
+        const chosenDino = dinosaurTypes[Math.floor(Math.random() * dinosaurTypes.length)];
+
+        // Visual is 3x larger for effortless hits with thinner border
+        eggContainer.innerHTML = `
+            <div class="egg-visual w-32 h-44 bg-gradient-to-b from-orange-200 via-rose-100 to-indigo-100 rounded-[50%_50%_50%_50%/_60%_60%_40%_40%] border-4 border-indigo-300 shadow-xl flex items-center justify-center relative animate-egg-shake">
+                <span class="egg-txt text-6xl font-black text-slate-400 absolute">🥚</span>
+            </div>
+        `;
+
+        let clickState = 0; 
+
+        eggContainer.addEventListener('dblclick', (e) => {
+            if (clickState === 0) {
+                sounds.playDouble();
+                clickState = 1;
+                const visual = eggContainer.querySelector('.egg-visual');
+                visual.className = "egg-visual w-32 h-44 bg-yellow-200 border-4 border-dashed border-yellow-500 rounded-full flex items-center justify-center animate-ping";
+                eggContainer.querySelector('.egg-txt').innerText = "⚡";
+                
+                for (let k = 0; k < 8; k++) {
+                    createSparkle(e.clientX, e.clientY);
+                }
+
+                // Hatch animation
+                setTimeout(() => {
+                    sounds.playSuccess();
+                    visual.className = "egg-visual w-32 h-44 bg-amber-300 border-4 border-amber-400 rounded-full flex items-center justify-center shadow-2xl animate-bounce";
+                    visual.innerHTML = `<span class="text-7xl">${chosenDino}</span>`;
+                    
+                    levelProgress++;
+                    updateProgressUI();
+
+                    for (let k = 0; k < 15; k++) {
+                        createSparkle(e.clientX + (Math.random() - 0.5) * 60, e.clientY + (Math.random() - 0.5) * 60);
+                    }
+
+                    setTimeout(() => {
+                        eggContainer.remove();
+                    }, 1000);
+
+                    if (levelProgress >= levelTarget) {
+                        clearInterval(activeInterval);
+                        setTimeout(() => completeLevel(), 500);
+                    }
+                }, 150);
+            }
+        });
+
+        // Vanish egg after 6.5 seconds if not hatched (to let new ones appear)
+        setTimeout(() => {
+            if (clickState === 0 && eggContainer.parentNode) {
+                eggContainer.classList.add('scale-0', 'opacity-0', 'transition-all', 'duration-500');
+                setTimeout(() => eggContainer.remove(), 500);
+            }
+        }, 6500);
+
+        playArea.appendChild(eggContainer);
+    }
+
+    function setupLevel4() {
+        updateInstruction("Bấm chuột phải vào đám mây xám lướt qua để thổi gió cuốn đi nhé! ☁️");
+
+        const playArea = document.getElementById('game-playground');
+        playArea.className = "flex-grow bg-gradient-to-b from-blue-300 via-sky-200 to-amber-100 rounded-[1.5rem] border-2 border-dashed border-yellow-400 relative overflow-hidden w-full h-full";
+
+        // Disable original right click popup inside game playground
+        playArea.oncontextmenu = function(e) {
+            e.preventDefault();
+            return false;
+        };
+
+        const sun = document.createElement('div');
+        sun.id = "level4-sun";
+        sun.className = "absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-yellow-400 w-32 h-32 rounded-full border-4 border-yellow-300 flex items-center justify-center shadow-[0_0_40px_#f59e0b] opacity-50 transition-all duration-500";
+        sun.innerHTML = `<span class="text-6xl animate-wobble">☀️</span>`;
+        playArea.appendChild(sun);
+
+        // Constant spawning stream of windblown clouds using ultra smooth CSS transitions
+        activeInterval = setInterval(() => {
+            if (levelProgress < levelTarget) {
+                createSailingCloud();
+            }
+        }, 1200);
+    }
+
+    function createSailingCloud() {
+        const playArea = document.getElementById('game-playground');
+        if (!playArea) return;
+        const cloud = document.createElement('div');
+        
+        const y = Math.random() * 65 + 10;
+        const sizeMultiplier = Math.random() * 0.3 + 1.0;
+        const sailingDuration = Math.random() * 3 + 8; // Gentle travel speed: 8 to 11 seconds
+
+        cloud.className = "cloud-sailing absolute cursor-context-menu p-3 bg-slate-400/90 hover:bg-slate-500/90 rounded-full border-2 border-slate-300 shadow-md flex items-center justify-center gap-2 select-none transform transition-shadow";
+        cloud.style.top = `${y}%`;
+        cloud.style.left = `0px`; 
+        cloud.style.setProperty('--sailing-duration', `${sailingDuration}s`);
+        cloud.style.transform = `scale(${sizeMultiplier})`;
+        
+        cloud.innerHTML = `
+            <span class="text-2xl">☁️</span>
+            <span class="text-xs font-black text-white pr-1">Chuột Phải</span>
+        `;
+
+        // When CSS animation finishes organically, clean up cloud
+        cloud.addEventListener('animationend', () => {
+            cloud.remove();
+        });
+
+        cloud.oncontextmenu = function(e) {
+            e.preventDefault();
+            sounds.playRightClick();
+            
+            cloud.className = "absolute transform scale-0 opacity-0 pointer-events-none transition-all duration-300 ease-out";
+            
+            levelProgress++;
+            updateProgressUI();
+
+            const sun = document.getElementById('level4-sun');
+            sun.style.opacity = 0.5 + (levelProgress / levelTarget) * 0.5;
+            
+            for (let k = 0; k < 6; k++) {
+                createSparkle(e.clientX, e.clientY);
+            }
+
+            setTimeout(() => cloud.remove(), 300);
+
+            if (levelProgress >= levelTarget) {
+                clearInterval(activeInterval);
+                sun.classList.add('scale-125');
+                sun.querySelector('span').innerText = "😎";
+                setTimeout(() => completeLevel(), 800);
+            }
+            return false;
+        };
+
+        playArea.appendChild(cloud);
+    }
+
+    function setupLevel5() {
+        updateInstruction("Kéo các bạn nhỏ dễ thương thả vào đúng ngôi nhà có màu giống bạn ấy nhé! 🏠");
+
+        const playArea = document.getElementById('game-playground');
+        playArea.className = "flex-grow bg-gradient-to-b from-pink-50 via-indigo-50 to-emerald-50 rounded-[1.5rem] border-2 border-dashed border-indigo-400 p-4 flex flex-col justify-around items-center w-full h-full";
+
+        // Top Row: Matching color houses (Big drop zones with thin border)
+        const housesWrapper = document.createElement('div');
+        housesWrapper.className = "w-full flex justify-around items-center gap-4 flex-wrap";
+        
+        const houseTypes = [
+            { id: 'red', name: 'Nhà Đỏ', icon: '🏠🔴', bg: 'bg-rose-50 border-rose-400', activeBg: 'bg-rose-200 border-rose-600' },
+            { id: 'yellow', name: 'Nhà Vàng', icon: '🏡🟡', bg: 'bg-amber-50 border-amber-400', activeBg: 'bg-amber-200 border-amber-600' },
+            { id: 'green', name: 'Nhà Xanh', icon: '🏰🟢', bg: 'bg-emerald-50 border-emerald-400', activeBg: 'bg-emerald-200 border-emerald-600' }
+        ];
+
+        houseTypes.forEach(h => {
+            const house = document.createElement('div');
+            house.id = `house-${h.id}`;
+            house.className = `flex flex-col items-center justify-center border-2 border-dashed ${h.bg} rounded-3xl p-4 w-32 h-36 md:w-44 md:h-44 shadow-lg transition-all relative`;
+            house.setAttribute('data-color', h.id);
+            
+            house.innerHTML = `
+                <div class="text-5xl md:text-6xl animate-wobble mb-2">${h.icon}</div>
+                <span class="text-sm font-black text-slate-700">${h.name}</span>
+            `;
+            
+            // Dragover visual response
+            house.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                house.className = `flex flex-col items-center justify-center border-2 border-dashed ${h.activeBg} rounded-3xl p-4 w-32 h-36 md:w-44 md:h-44 shadow-2xl scale-105 transition-all`;
+            });
+
+            house.addEventListener('dragleave', () => {
+                house.className = `flex flex-col items-center justify-center border-2 border-dashed ${h.bg} rounded-3xl p-4 w-32 h-36 md:w-44 md:h-44 shadow-lg transition-all`;
+            });
+
+            house.addEventListener('drop', (e) => {
+                e.preventDefault();
+                house.className = `flex flex-col items-center justify-center border-2 border-dashed ${h.bg} rounded-3xl p-4 w-32 h-36 md:w-44 md:h-44 shadow-lg transition-all`;
+                
+                const petId = e.dataTransfer.getData('text/plain');
+                const draggedPet = document.getElementById(petId);
+                
+                if (draggedPet) {
+                    const petColor = draggedPet.getAttribute('data-color');
+                    
+                    // Match check
+                    if (petColor === h.id) {
+                        sounds.playDrop();
+                        draggedPet.remove();
+                        
+                        levelProgress++;
+                        updateProgressUI();
+
+                        const rect = house.getBoundingClientRect();
+                        for (let k = 0; k < 10; k++) {
+                            createSparkle(rect.left + rect.width/2, rect.top + rect.height/2);
+                        }
+
+                        if (levelProgress >= levelTarget) {
+                            clearInterval(activeInterval);
+                            setTimeout(() => completeLevel(), 500);
+                        }
+                    } else {
+                        sounds.playError();
+                        house.classList.add('animate-egg-shake');
+                        setTimeout(() => house.classList.remove('animate-egg-shake'), 600);
+                    }
+                }
+            });
+
+            housesWrapper.appendChild(house);
+        });
+        playArea.appendChild(housesWrapper);
+
+        // Bottom Dispenser Row
+        const petDispenser = document.createElement('div');
+        petDispenser.id = "pet-dispenser";
+        petDispenser.className = "w-full flex justify-around items-center gap-6 bg-white/90 p-4 rounded-3xl border border-indigo-100 shadow-md max-w-xl flex-wrap mt-2";
+        playArea.appendChild(petDispenser);
+
+        fillPetDispenser();
+        activeInterval = setInterval(() => {
+            if (levelProgress < levelTarget) {
+                fillPetDispenser();
+            }
+        }, 1500);
+    }
+
+    function fillPetDispenser() {
+        const dispenser = document.getElementById('pet-dispenser');
+        if (!dispenser) return;
+        
+        const maxCapacity = 4;
+        const currentCount = dispenser.querySelectorAll('[draggable="true"]').length;
+        const needToAdd = maxCapacity - currentCount;
+
+        const petsTemplate = [
+            { color: 'red', icon: '🐶', name: 'Cún Đỏ', border: 'border-red-400 bg-red-100' },
+            { color: 'yellow', icon: '🦆', name: 'Vịt Vàng', border: 'border-yellow-400 bg-yellow-100' },
+            { color: 'green', icon: '🐸', name: 'Ếch Xanh', border: 'border-green-400 bg-green-100' }
+        ];
+
+        for (let i = 0; i < needToAdd; i++) {
+            const template = petsTemplate[Math.floor(Math.random() * petsTemplate.length)];
+            const pet = document.createElement('div');
+            const uniqueId = 'pet-' + Math.random().toString(36).substr(2, 9);
+            
+            pet.id = uniqueId;
+            pet.className = `flex flex-col items-center justify-center bg-white border-2 ${template.border} rounded-2xl p-2.5 w-20 h-20 shadow cursor-grab active:cursor-grabbing transform active:scale-95 transition-all select-none`;
+            pet.setAttribute('draggable', 'true');
+            pet.setAttribute('data-color', template.color);
+            
+            pet.innerHTML = `
+                <div class="text-4xl select-none">${template.icon}</div>
+                <span class="text-[10px] font-extrabold text-slate-600 mt-1">${template.name}</span>
+            `;
+
+            pet.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', pet.id);
+                pet.classList.add('opacity-40');
+                sounds.playDrag();
+            });
+
+            pet.addEventListener('dragend', () => {
+                pet.classList.remove('opacity-40');
+            });
+
+            dispenser.appendChild(pet);
+        }
+    }
+
+    function setupLevel6() {
+        updateInstruction("Cuộn chuột lên hoặc xuống để tìm và nhấp hái các quả thần kỳ khổng lồ trên cây nhé! 🌳");
+
+        const playArea = document.getElementById('game-playground');
+        playArea.className = "flex-grow bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-50 rounded-[1.5rem] border-2 border-dashed border-emerald-400 relative overflow-hidden w-full h-full flex items-center justify-center p-4";
+
+        // Create a scrollable container
+        const viewport = document.createElement('div');
+        viewport.className = "scroller-box w-full h-[280px] md:h-[320px] overflow-y-scroll rounded-3xl border-2 border-emerald-300 bg-white/80 p-0 relative shadow-inner";
+        
+        // Create the tall beanstalk area (Taller for 20 fruits)
+        const beanstalk = document.createElement('div');
+        beanstalk.className = "w-full h-[3200px] relative bg-gradient-to-b from-sky-300 via-emerald-200 to-amber-100 flex flex-col items-center";
+        
+        // Draw a cute beanstalk trunk in the middle
+        const trunk = document.createElement('div');
+        trunk.className = "absolute top-0 bottom-0 w-8 bg-gradient-to-r from-emerald-500 to-green-600 border-x-2 border-green-700/30 z-0";
+        beanstalk.appendChild(trunk);
+
+        // Add cute leaves along the trunk
+        for (let i = 0; i < 32; i++) {
+            const leaf = document.createElement('div');
+            const isLeft = i % 2 === 0;
+            leaf.className = `absolute text-4xl select-none z-0 transform ${isLeft ? 'scale-x-[-1] -translate-x-6' : 'translate-x-6'}`;
+            leaf.style.top = `${100 + i * 95}px`;
+            leaf.style.left = "calc(50% - 16px)";
+            leaf.innerText = "🍃";
+            beanstalk.appendChild(leaf);
+        }
+
+        const fruitTemplates = [
+            { icon: '🍉', name: 'Dưa Hấu' },
+            { icon: '🍓', name: 'Dâu Tây' },
+            { icon: '🍍', name: 'Dứa Vàng' },
+            { icon: '🍇', name: 'Nho Tím' },
+            { icon: '🍌', name: 'Chuối Chín' },
+            { icon: '🍒', name: 'Anh Đào' },
+            { icon: '🍎', name: 'Táo Đỏ' },
+            { icon: '🍊', name: 'Cam Ngọt' },
+            { icon: '🥝', name: 'Kiwi xanh' },
+            { icon: '🥭', name: 'Xoài chín' },
+            { icon: '🍐', name: 'Lê ngọt' },
+            { icon: '🍑', name: 'Đào tiên' }
+        ];
+
+        // Generate 20 magic fruits scattered vertically
+        for (let idx = 0; idx < 20; idx++) {
+            const template = fruitTemplates[idx % fruitTemplates.length];
+            const fruitContainer = document.createElement('div');
+            fruitContainer.className = "absolute flex flex-col items-center gap-1 cursor-pointer transition-all duration-300 transform hover:scale-125 z-10 active:scale-95";
+            
+            const isLeft = idx % 2 === 0;
+            const offset = isLeft ? -75 : 45;
+            fruitContainer.style.left = `calc(50% + ${offset}px)`;
+            fruitContainer.style.top = `${150 + idx * 145}px`;
+
+            fruitContainer.innerHTML = `
+                <div class="text-6xl filter drop-shadow-md animate-bounce" style="animation-delay: ${idx * 0.15}s">${template.icon}</div>
+                <div class="bg-white/95 border border-emerald-200 text-emerald-800 font-extrabold px-3 py-1 rounded-xl shadow-md text-xs">
+                    ${template.name}
+                </div>
+            `;
+
+            fruitContainer.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return; 
+                sounds.playSuccess();
+                
+                // Sparkles!
+                for (let k = 0; k < 12; k++) {
+                    createSparkle(e.clientX, e.clientY);
+                }
+
+                fruitContainer.className = "absolute transform scale-0 opacity-0 pointer-events-none transition-all duration-300";
+                setTimeout(() => fruitContainer.remove(), 300);
+
+                levelProgress++;
+                updateProgressUI();
+
+                if (levelProgress >= levelTarget) {
+                    setTimeout(() => completeLevel(), 500);
+                }
+            });
+
+            beanstalk.appendChild(fruitContainer);
+        }
+
+        // Play gentle audio feedback as kids scroll inside the viewport
+        viewport.addEventListener('scroll', () => {
+            if (Math.random() > 0.8) {
+                sounds.playDrag();
+            }
+        });
+
+        viewport.appendChild(beanstalk);
+        playArea.appendChild(viewport);
+    }
+
+    function showVictoryScreen() {
+        const modal = document.getElementById('level-success-modal');
+        modal.classList.add('hidden');
+
+        const screen = document.getElementById('screen-victory');
+        screen.classList.remove('hidden');
+        setTimeout(() => {
+            screen.classList.remove('opacity-0');
+            sounds.playSuccess();
+            triggerCanvasFireworks();
+        }, 50);
+    }
+
+    function resetWholeGame() {
+        restartWholeGame();
+    }
+
+    function restartWholeGame() {
+        completedLevels.clear();
+        starsEarned = 0;
+        document.getElementById('star-count').innerText = "0";
+        
+        const screenWelcome = document.getElementById('screen-welcome');
+        screenWelcome.style.display = 'flex';
+        screenWelcome.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+        
+        const screenVictory = document.getElementById('screen-victory');
+        screenVictory.classList.add('hidden', 'opacity-0');
+        
+        const modal = document.getElementById('level-success-modal');
+        modal.classList.add('hidden');
+
+        currentLevel = 1;
+        levelProgress = 0;
+        switchLevel(1);
+    }
+
+    function triggerCanvasFireworks() {
+        const canvas = document.getElementById('victory-confetti');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        const particles = [];
+        const colors = ['#f472b6', '#38bdf8', '#facc15', '#a78bfa', '#fb7185', '#34d399'];
+
+        for (let i = 0; i < 110; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height - height,
+                r: Math.random() * 6 + 3,
+                d: Math.random() * width,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                tilt: Math.random() * 10 - 5,
+                tiltAngleIncremental: Math.random() * 0.06 + 0.01,
+                tiltAngle: 0
+            });
+        }
+
+        function drawConfetti() {
+            if (document.getElementById('screen-victory').classList.contains('hidden')) return;
+            ctx.clearRect(0, 0, width, height);
+
+            particles.forEach((p, index) => {
+                p.tiltAngle += p.tiltAngleIncremental;
+                p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle);
+                p.tilt = Math.sin(p.tiltAngle - index / 3) * 15;
+
+                ctx.beginPath();
+                ctx.lineWidth = p.r;
+                ctx.strokeStyle = p.color;
+                ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                ctx.stroke();
+
+                if (p.y > height) {
+                    particles[index] = {
+                        x: Math.random() * width,
+                        y: -20,
+                        r: p.r,
+                        d: p.d,
+                        color: p.color,
+                        tilt: p.tilt,
+                        tiltAngleIncremental: p.tiltAngleIncremental,
+                        tiltAngle: p.tiltAngle
+                    };
+                }
+            });
+
+            requestAnimationFrame(drawConfetti);
+        }
+
+        drawConfetti();
+    }
+
+    // Initialize audio context on first screen interaction
+    window.addEventListener('click', () => {
+        sounds.init();
+    });
+</script>
+
+</body>
+</html>
